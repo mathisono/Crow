@@ -21,6 +21,13 @@ SRC=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
 GO_BIN=${GO_BIN:-go}
 CROW_GOARCH=${CROW_GOARCH:-mips}
 CROW_GOMIPS=${CROW_GOMIPS:-softfloat}
+CROW_GOARM=${CROW_GOARM:-7}
+# Packages contain a native executable: never label them all/noarch.
+case "$CROW_GOARCH" in
+    mips) APK_ARCH=mips_24kc; IPK_ARCH=mips_24kc ;;
+    arm) APK_ARCH=arm_cortex-a7_neon-vfpv4; IPK_ARCH=arm_cortex-a7_neon-vfpv4 ;;
+    *) echo "Unsupported AREDN architecture: $CROW_GOARCH" >&2; exit 1 ;;
+esac
 MKAPK=${CROW_MKAPK:-$SRC/tools/mkapk.py}
 
 trap 'rm -rf "$ROOT"' EXIT HUP INT TERM
@@ -78,7 +85,7 @@ fi
 # File-list mode avoids embedding the checkout's absolute path as a GOPATH
 # pseudo-import path; -trimpath removes source paths from debug metadata and
 # an empty build ID avoids path-dependent Go action-cache identifiers.
-(cd "$SRC" && GO111MODULE=off GOOS=linux GOARCH="$CROW_GOARCH" GOMIPS="$CROW_GOMIPS" CGO_ENABLED=0 "$GO_BIN" build \
+(cd "$SRC" && GO111MODULE=off GOOS=linux GOARCH="$CROW_GOARCH" GOMIPS="$CROW_GOMIPS" GOARM="$CROW_GOARM" CGO_ENABLED=0 "$GO_BIN" build \
     -trimpath -ldflags='-s -w -buildid=' \
     -o "$ROOT/data/usr/local/crow/crow-rawtty" \
     ./tools/crow-rawtty/main.go)
@@ -97,6 +104,8 @@ cp "$SRC/platforms/aredn/crow.init" "$ROOT/data/etc/init.d/crow"
 cp "$SRC/platforms/aredn/crow-watchdog.init" "$ROOT/data/etc/init.d/crow-watchdog"
 
 cp "$SRC/platforms/aredn/upgrade.conf" "$ROOT/data/etc/arednsysupgrade.d/crow.conf"
+cp "$SRC/platforms/aredn/crow-preserve-config.sh" "$ROOT/data/usr/local/crow/platforms/aredn/crow-preserve-config.sh"
+chmod 755 "$ROOT/data/usr/local/crow/platforms/aredn/crow-preserve-config.sh"
 
 chmod 755 "$ROOT/data/etc/local/mesh-firewall/21-crow" "$ROOT/data/etc/init.d/crow" "$ROOT/data/etc/init.d/crow-watchdog"
 chmod 755 "$ROOT/data/www/apps/crow"/* "$ROOT/data/www/cgi-bin/apps/crow/admin" "$ROOT/data/www/cgi-bin/apps/crow/image"
@@ -126,7 +135,7 @@ Source: package/crow
 Section: net
 Priority: optional
 Maintainer: Crow Contributors
-Architecture: all
+Architecture: ${IPK_ARCH}
 Description: Crow Mesh Messaging
 __EOF__
 cp "$SRC/platforms/aredn/postinst" "$ROOT/control/postinst"
@@ -136,10 +145,10 @@ chmod 755 "$ROOT/control/postinst" "$ROOT/control/prerm"
 
 (cd "$ROOT/control" && tar --sort=name --mtime="@${BUILD_EPOCH}" --owner=0 --group=0 --numeric-owner -czf ../control.tar.gz .)
 (cd "$ROOT/data" && tar --sort=name --mtime="@${BUILD_EPOCH}" --owner=0 --group=0 --numeric-owner -czf ../data.tar.gz .)
-(cd "$ROOT" && tar --sort=name --mtime="@${BUILD_EPOCH}" --owner=0 --group=0 --numeric-owner -czf "crow_${VERSION}_all.ipk" control.tar.gz data.tar.gz debian-binary)
+(cd "$ROOT" && tar --sort=name --mtime="@${BUILD_EPOCH}" --owner=0 --group=0 --numeric-owner -czf "crow_${VERSION}_${IPK_ARCH}.ipk" control.tar.gz data.tar.gz debian-binary)
 
-rm -f "./crow_${VERSION}_all.ipk"
-mv "$ROOT/crow_${VERSION}_all.ipk" .
+rm -f "./crow_${VERSION}_${IPK_ARCH}.ipk"
+mv "$ROOT/crow_${VERSION}_${IPK_ARCH}.ipk" .
 
 #
 # Make APK
@@ -158,7 +167,7 @@ chmod 755 "$ROOT/data/.post-install" "$ROOT/data/.pre-deinstall" "$ROOT/data/.pr
     -n crow \
     -v "$VER" \
     -d "$ROOT/data" \
-    -a noarch \
+    -a "$APK_ARCH" \
     -r "$REL" \
     -D 'Crow Mesh Messaging' \
     -u 'https://github.com/mathisono/Crow' \
@@ -168,5 +177,5 @@ chmod 755 "$ROOT/data/.post-install" "$ROOT/data/.pre-deinstall" "$ROOT/data/.pr
     -o .
 
 rm -f ./crow_alpha.ipk ./crow-alpha.apk
-cp "crow_${VERSION}_all.ipk" crow_alpha.ipk
+cp "crow_${VERSION}_${IPK_ARCH}.ipk" crow_alpha.ipk
 cp "crow-${VERSION}.apk" crow-alpha.apk

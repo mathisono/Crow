@@ -69,8 +69,9 @@ class Sandbox:
             self.write('etc/init.d/'+name, MOCK, 0o755)
         self.write('etc/local/mesh-firewall/21-crow', MOCK, 0o755)
         self.write('state/installed.json', json.dumps(['kmod-usb-storage','kmod-scsi-core','block-mount','kmod-fs-ext4']))
-        for name in ('crow-migrate-raven.sh','usb-setup.sh','crow-watchdog.sh'):
+        for name in ('crow-migrate-raven.sh','usb-setup.sh','crow-watchdog.sh','crow-preserve-config.sh'):
             shutil.copy2(REPO/'platforms/aredn'/name, self.root/'local/crow/platforms/aredn'/name)
+            (self.root/'local/crow/platforms/aredn'/name).chmod(0o755)
 
     def write(self, name, body, mode=0o600):
         p=self.root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(body);p.chmod(mode)
@@ -138,6 +139,7 @@ def main():
             ('crow',['enable']),('crow',['start']),('crow-watchdog',['enable']),
             ('crow-watchdog',['start']),('21-crow',[])]
         assert not (box.root/'etc/crow.conf.override').exists()
+        assert '/etc/crow.conf.override' in (box.root/'etc/arednsysupgrade.d/crow.conf').read_text().splitlines()
     check('fresh APK install creates state, starts services, and does not invent a saved override',fresh)
 
     def upgrade(box):
@@ -151,6 +153,19 @@ def main():
         assert [r['args'] for r in box.calls()]==[['restart'],['restart']]
         assert all(r['config_sha256']==hashlib.sha256(original.encode()).hexdigest() for r in box.calls())
     check('APK upgrade restores operator configuration before service restarts',upgrade)
+
+    def retained_manifest(box):
+        original='/custom/operator-settings\n/usr/local/crow/data'
+        box.write('etc/arednsysupgrade.d/crow.conf',original)
+        box.write('etc/arednsysupgrade.d/crow.conf.apk-new','/etc/crow.conf.override\n')
+        expect(box.run('platforms/aredn/postinstall'))
+        result=(box.root/'etc/arednsysupgrade.d/crow.conf').read_text()
+        assert result.startswith(original)
+        for entry in ('/etc/crow.conf','/etc/crow.conf.override','/usr/local/crow/crow.conf','/usr/local/crow/crow.conf.override'):
+            assert result.splitlines().count(entry)==1
+        expect(box.run('platforms/aredn/postupgrade'))
+        assert (box.root/'etc/arednsysupgrade.d/crow.conf').read_text()==result
+    check('install and upgrade reconcile retained manifests despite apk-new, preserving local entries',retained_manifest)
 
     def remove(box):
         expect(box.run('platforms/aredn/prerm'))

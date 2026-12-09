@@ -1,4 +1,7 @@
 #!/bin/sh
+
+# Reconcile retained manifests before starting Crow.
+/usr/local/crow/platforms/aredn/crow-preserve-config.sh || exit 1
 # Remove legacy auto-update cron jobs
 rm -f /etc/cron.daily/raven-update /etc/cron.daily/crow-update
 
