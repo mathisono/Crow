@@ -1,3 +1,17 @@
+# Unreleased — preserve Crow settings across AREDN firmware upgrades
+
+- Include both supported Crow base/override configuration locations in the
+  AREDN firmware-backup manifest. The previous manifest retained message data
+  but omitted files containing saved channels and other custom settings.
+- Confirmed on a hAP ac2 running 0.0.3-r0: AREDN's native backup omitted the
+  saved channel override before the manifest fix, and included it with an
+  identical SHA256 afterward. No firmware was flashed during verification.
+- Browser channel creation followed by a normal full reboot succeeded on that
+  node before this fix. This change addresses firmware-upgrade preservation;
+  it does not claim to resolve the separate, unreplicated reboot-loss report.
+
+---
+
 # Crow v0.0.3-r2 — automatic storage persistence
 
 - Successful `/storage assimilate` and `/storage usb enable` now save Crow's
