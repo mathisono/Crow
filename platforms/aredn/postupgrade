@@ -1,5 +1,8 @@
 #!/bin/sh
 
+# Reconcile retained manifests before starting Crow.
+/usr/local/crow/platforms/aredn/crow-preserve-config.sh || exit 1
+
 if [ -f /tmp/crow.conf.pre-upgrade ]; then
     cp -p /tmp/crow.conf.pre-upgrade /usr/local/crow/crow.conf
     rm -f /tmp/crow.conf.pre-upgrade

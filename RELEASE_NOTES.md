@@ -1,4 +1,4 @@
-# Unreleased — preserve Crow settings across AREDN firmware upgrades
+# Crow v0.0.3-r3 — preserve settings across AREDN firmware upgrades
 
 - Include both supported Crow base/override configuration locations in the
   AREDN firmware-backup manifest. The previous manifest retained message data
@@ -9,6 +9,12 @@
 - Browser channel creation followed by a normal full reboot succeeded on that
   node before this fix. This change addresses firmware-upgrade preservation;
   it does not claim to resolve the separate, unreplicated reboot-loss report.
+
+- Install/upgrade hooks also merge required paths into a retained or locally
+  modified manifest, including when APK writes the packaged file as `.apk-new`.
+- Ship architecture-matched serial helpers and package metadata: MIPS for
+  ath79 devices and ARMv7 for hAP ac2/ac3. Packages are no longer mislabeled
+  architecture-independent.
 
 ---
 
