@@ -33,8 +33,12 @@ incompatible architecture are correctly rejected; do not override that check.
 
 Back up settings/data first, verify `release-sha256.txt`, then install the
 matching APK using `apk add --allow-untrusted /tmp/<matching-package>.apk`.
-These APKs are unsigned. Legacy `crow-0.0.3-r3.apk`, `crow-alpha.apk`, and
-`crow_alpha.ipk` aliases are **MIPS only**. No ARM alias uses a generic filename.
+These APKs are unsigned. Install **one** matching package: APK for current AREDN,
+or IPK instead for older opkg firmware. The three duplicate generic/alpha assets
+were removed after publication; the four architecture-specific packages are
+unchanged. Checksums and this validation document are not installers. GitHub
+automatically provides source-code archives for developers; those are not node
+installation packages.
 Older opkg firmware uses the matching IPK; IPK installation was not hardware-tested.
 
 ## Live qualification before publication

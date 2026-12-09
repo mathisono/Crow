@@ -15,8 +15,9 @@ Documentation can be found in the [Crow GitHub wiki](https://github.com/mathison
   From v0.0.3-r3, choose the matching architecture: `mips_24kc` for BB5/
   supported ath79 devices, or `arm_cortex-a7_neon-vfpv4` for hAP ac2/ac3.
   On APK firmware, check `cat /etc/apk/arch` (not `apk --print-arch`, which
-  can report only the generic CPU family). The legacy rolling aliases remain
-  MIPS-only. See [r3 validation and installation](docs/RELEASE_R3_VALIDATION.md).
+  can report only the generic CPU family). Install **one** matching APK, or an
+  IPK instead for older opkg firmware. Duplicate generic/alpha downloads were
+  removed from r3. See [r3 validation and installation](docs/RELEASE_R3_VALIDATION.md).
 - Start with the [Getting Started guide](docs/SETUP_GETTING_STARTED.md).
 - For a USB-attached MeshCore Companion, follow
   [USB MeshCore setup](docs/USB_MESHCORE_SETUP.md), including the required
