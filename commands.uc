@@ -604,6 +604,8 @@ export function post(cmd, id, namekey)
                         }));
                         break;
                     }
+                    event.queue({ cmd: "/reply", reply: ["No MeshIP forwarder found."], socket: id });
+                    break;
                 }
                 case "local":
                 {

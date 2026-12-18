@@ -26,6 +26,7 @@ hooks are stripped from release modules during packaging.
 | `run_aredn_propagation_tests.js` | `node` + ucode | Executes production MeshIP/AREDN/router functions with inert services and sockets: 35 propagation, supernode, admission, preset and deduplication checks. Use `--require-native` to fail instead of skip when ucode is missing; see [AREDN messaging](../docs/AREDN_MESSAGING.md). |
 | `run_aredn_service_watch_tests.js` | `node` | Legacy and object-based AREDN watcher changes, empty reads, EOF recovery, and cleanup. |
 | `run_backend_disconnect_ui_tests.js` | `node` | Backend-to-channel health mapping and compact disconnected overlay contracts. |
+| `run_channel_discovery_tests.js` | `node` + ucode | Executes production public-channel commands with inert I/O: explicit missing-forwarder error, unchanged local listing and successful world replies. Use `--require-native` to fail rather than skip without ucode. |
 | `run_channel_export_tests.js` | `node` + optional `ucode` | Text/CSV channel export formatting, event routing, and browser download behavior. |
 | `run_channel_join_tests.js` | `node` + optional `ucode` | Actual short/long join dispatch, shared keys, usage errors, and existing-channel preservation. |
 | `run_channel_settings_ui_tests.js` | `node` + optional Playwright/Chromium | Empty/disconnected channel settings, reconnects, validation, and safe channel-list replacement. |

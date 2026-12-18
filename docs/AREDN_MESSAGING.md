@@ -65,7 +65,7 @@ links. You do not need a channel-configuration APK to discover or join a room.
 | --- | --- |
 | `/channels` or `/channels local` | Lists eligible public identifiers from the node's local-plus-discovered catalog, under “Public channels on local network”. This is a discovery view, not a geographic boundary guarantee. |
 | `/channels world` with a discovered MeshIP forwarder | Selects the first eligible forwarder and sends a direct, zero-hop `get_public_channels` command. Its reply lists that forwarder's visible public catalog under “Public channels on world network”. |
-| `/channels world` without a discovered MeshIP forwarder | **Silently falls through to the local listing**, including the local header. No remote catalog request is sent. This is a misleading fallback in the current implementation. |
+| `/channels world` without a discovered MeshIP forwarder | Replies **“No MeshIP forwarder found.”** without substituting the local list. No remote catalog request is sent. |
 
 “World” is **not** a query of every supernode or an authoritative worldwide
 registry. It queries one forwarder's view. If that forwarder is selected but
@@ -73,9 +73,12 @@ never replies, there is no implemented timeout-to-local fallback. Identical
 channel names under different local/world headers can also be legitimate when
 the two catalogs overlap completely.
 
-A screenshot headed “Public channels on local network” cannot distinguish an
-ordinary `/channels` request from the no-forwarder `/channels world` fallback.
-Check the discovered MeshIP-forwarder publications and the actual reply header.
+Older builds silently substituted the local list when no MeshIP forwarder was
+found. On those builds, a screenshot headed “Public channels on local network”
+cannot distinguish an ordinary `/channels` request from that fallback. Updated
+builds report “No MeshIP forwarder found.” instead; use `/channels` explicitly
+for the local view. Check the installed version, discovered MeshIP-forwarder
+publications and actual reply header.
 A room appearing in either catalog proves visibility of its identifier, not
 successful end-to-end chat delivery. Matching full channel identifiers and a
 working transport/admission path are still required. Display names alone are
