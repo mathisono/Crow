@@ -95,7 +95,7 @@ rather than claiming to reproduce that firmware distribution mechanism.
 ## Crow relay on a supernode: step by step
 
 The relay is the normal Crow process running in **MeshIP bridge mode**, not a
-separate relay daemon. Its operation has two phases:
+separate relay daemon. Its receive-and-forward sequence is:
 
 1. **Advertise and discover.** Crow detects the AREDN supernode flag, enables
    MeshIP bridge mode, and publishes its forwarding capability. It builds its
