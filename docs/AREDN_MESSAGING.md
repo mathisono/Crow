@@ -92,7 +92,76 @@ is controlled by the installed AREDN service-distribution implementation and
 network configuration; these tests deliberately supply synthetic service views
 rather than claiming to reproduce that firmware distribution mechanism.
 
-### Boundaries that still apply
+## Crow relay on a supernode: step by step
+
+The relay is the normal Crow process running in **MeshIP bridge mode**, not a
+separate relay daemon. Its operation has two phases:
+
+1. **Advertise and discover.** Crow detects the AREDN supernode flag, enables
+   MeshIP bridge mode, and publishes its forwarding capability. It builds its
+   recipient table from the compatible AREDN service publications visible on
+   that node. A remote node being IP-reachable is not enough: Crow needs a
+   matching advertised subscriber or known direct recipient to select it.
+2. **Receive a datagram.** A sender selects the discovered forwarder and sends
+   a Crow message to its IP on UDP4404. Crow reads the JSON and records the
+   packet's source IP. A pure IP router on the path need not run Crow.
+3. **Apply queue policy and deduplication.** Channel/ingress policy and any enabled
+   Gatekeeper checks run before queuing. An ID already in the recent 128-ID cache
+   is not queued again. This is a bounded duplicate cache, not a durable archive.
+4. **Check whether forwarding is allowed.** Applications see the queued message
+   first. A message addressed only to this Crow instance or marked encrypted is
+   not forwarded. For a message from another node, Crow checks its forwarding
+   role and decrements `hop_limit`; a negative result stops retransmission.
+5. **Choose the relay path.** A known direct recipient uses its advertised IP.
+   Otherwise, a native channel broadcast is eligible for the MeshIP bridge path
+   unless it is a Meshtastic preset or the MeshCore public preset. For the
+   eligible native path, Crow sets **`hop_limit=0`**.
+6. **Fan out to recipients.** The relay sends a separate UDP4404 unicast to each
+   advertised subscriber for that channel, excluding the original sender's ID.
+   A direct message uses its single known recipient. With the hop budget now
+   zero, the send does not append more forwarders as relay targets. A supernode
+   that also advertises the channel can still be a subscriber, but it receives
+   a zero-hop message, not permission to repeat the relay chain.
+7. **Deliver at the far end.** An ordinary remote Crow receiver must pass its
+   native receive-admission check. It can display the message, but a further
+   forwarding attempt decrements zero to −1 and stops. Network routers still
+   carry the UDP packet normally: this application budget is **not IP TTL**.
+
+### Worked native AREDN-channel example
+
+Assume Alice's Crow sees a local Crow forwarder, and that forwarder sees Bob's
+channel subscription in another region. Bob's node has the required native
+receive-admission/reply-path condition.
+
+| Stage | Crow message ID / sender | Application hop budget | Action |
+| --- | --- | --- | --- |
+| Alice originates the message | New ID / Alice's Crow ID | Default 7 | Sends to channel peers and the selected forwarder. |
+| Crow on supernode A receives it | Same ID / same sender | 7 → 6 → **0** | Checks forwarding eligibility, then unicasts to discovered subscribers such as Bob. |
+| AREDN routers/tunnels carry it | Same Crow message | **0** | Forward the IP datagram; their network hops affect IP TTL, not Crow's field. |
+| Bob's Crow receives it | Same ID / same sender | **0** | Delivers locally; no onward Crow relay. |
+
+The relay's outgoing **IP source** identifies the sending relay, while the
+Crow message's `from` and ID remain those of the message in this native relay
+path. Do not mistake the packet source for the original human or RF sender.
+
+Bob's reply is a **new message**, with its own ID and hop budget. It uses Bob's
+current peer/forwarder view and a working return route; it is not carried back
+by reversing an established session. This is UDP messaging, not a persistent
+supernode-to-supernode chat connection or a guarantee of delivery to an offline
+recipient. The supernode role disables Crow's text-store configuration.
+
+### What the relay tests prove
+
+The native propagation suite executes these production functions with inert
+adapters. Checks **17–22** cover automatic supernode setup, forwarding publication,
+remote-subscriber selection, original-sender exclusion and zeroing the hop
+budget. Checks **23–25** cover local delivery at the destination, no onward relay,
+and suppression of a duplicate. The remaining checks cover discovery, admission,
+channel restrictions and cache limits. This validates the application decisions;
+it does not establish which peers a particular live AREDN firmware/network will
+advertise or trace the actual tunnel path.
+
+## Forwarding boundaries
 
 - **AREDN-only channels:** no forwarding to the Meshtastic/MeshCore backends in
   the native broadcast branch; not a promise of local-region-only IP delivery.
