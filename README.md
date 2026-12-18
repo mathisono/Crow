@@ -7,6 +7,8 @@ Crow is the upgraded Raven!!! Crow has add fetures. Crow is a decentralized mesh
 Send mesages, share a file, have group chats with your APRS stations. Dose your AREDN node have a USB port? Use it for file storage. 
 
 Documentation can be found in the [Crow GitHub wiki](https://github.com/mathisono/Crow/wiki).
+For the native backend, see [AREDN messaging and supernode propagation](docs/AREDN_MESSAGING.md),
+including reproducible offline routing tests.
 
 ## Install and configure
 
