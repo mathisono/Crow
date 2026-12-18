@@ -1,5 +1,90 @@
 # AREDN messaging: Crow MeshIP and supernode propagation
 
+## Publishing a channel: direct answers
+
+**Do I need to build or install an APK for each channel? No.** A channel-config
+package is an optional convenience for provisioning several nodes with matching
+settings, not a requirement for publishing, discovery or messaging.
+
+**What does “publish” mean?** In current Crow, creating/joining a local channel
+through its normal settings/event flow automatically updates the node's AREDN
+service publication. Crow also publishes its local channel list at startup.
+There is no separate APK-generation or manual “publish across supernodes” step.
+Publication advertises channel membership; it does not push channel settings
+onto everyone else's nodes.
+
+**Why don't other operators see my room in their channel list?** Crow's normal
+sidebar/tab list contains that node's **locally joined/configured channels**.
+Discovered remote channel identifiers are tracked separately; discovery does
+not automatically subscribe the operator or create a channel tab. Therefore,
+“not in my sidebar” alone does not prove that publication failed.
+
+For a simple AREDN-only room in **current Crow**, each participating Crow instance
+can join the same channel, with matching spelling and case:
+
+```text
+/join %RoomOne
+/join %RoomTwo
+```
+
+Those are Crow commands verified in this repository, **not a promise that an
+installed Raven version supports the same commands**. On Raven, use that
+version's channel settings to configure the matching full channel identifier
+(name and key). An existing room may use a different identifier: join that exact
+room rather than accidentally creating a new similarly named one. Multiple
+browsers using the same Crow instance share its local channel configuration.
+
+**Does my supernode need Crow/Raven installed?** For the intended **Crow/Raven
+application-relay path**, yes: the supernode serving as that relay must run a
+compatible instance with MeshIP forwarding enabled. A supernode that only routes
+IP does not automatically become a chat relay. Not every intermediate router
+needs Crow. Cross-region messaging also needs the relevant service discovery,
+recipient subscription, IP reachability and return/admission conditions; merely
+installing a package on one supernode is not an end-to-end delivery guarantee.
+Direct delivery to an already discovered, reachable remote subscriber is a
+separate case and need not involve a Crow relay for that packet.
+
+**What about two users on the same local mesh?** They do not need a supernode
+relay just to use a matching local channel. First have both instances join the
+same identifier. If messages still do not arrive, check compatible publications,
+channel membership, UDP4404 reachability and running software versions locally
+before diagnosing the supernode path. This documentation does not diagnose a
+specific operator's nodes without those observations.
+
+In short: **publication is automatic; joining is explicit; an application relay
+requires compatible software; distributing an APK is optional.**
+
+## Discovering rooms: `/channels` versus `/channels world`
+
+The sidebar and the public-channel command are different views. Discovery does
+not create a sidebar tab, but `/channels` **does include discovered public
+channels**, not only locally joined ones. Eligible custom entries contain join
+links. You do not need a channel-configuration APK to discover or join a room.
+
+| Command | What current Crow actually does |
+| --- | --- |
+| `/channels` or `/channels local` | Lists eligible public identifiers from the node's local-plus-discovered catalog, under “Public channels on local network”. This is a discovery view, not a geographic boundary guarantee. |
+| `/channels world` with a discovered MeshIP forwarder | Selects the first eligible forwarder and sends a direct, zero-hop `get_public_channels` command. Its reply lists that forwarder's visible public catalog under “Public channels on world network”. |
+| `/channels world` without a discovered MeshIP forwarder | **Silently falls through to the local listing**, including the local header. No remote catalog request is sent. This is a misleading fallback in the current implementation. |
+
+“World” is **not** a query of every supernode or an authoritative worldwide
+registry. It queries one forwarder's view. If that forwarder is selected but
+never replies, there is no implemented timeout-to-local fallback. Identical
+channel names under different local/world headers can also be legitimate when
+the two catalogs overlap completely.
+
+A screenshot headed “Public channels on local network” cannot distinguish an
+ordinary `/channels` request from the no-forwarder `/channels world` fallback.
+Check the discovered MeshIP-forwarder publications and the actual reply header.
+A room appearing in either catalog proves visibility of its identifier, not
+successful end-to-end chat delivery. Matching full channel identifiers and a
+working transport/admission path are still required. Display names alone are
+not unique channel identities, so repeated names need not mean duplicate rooms.
+
+These behaviors are implemented in `commands.uc`: `getPublicChannels()`,
+`getBridge()`, `post()` and `process()`. The browser preserves the `world`
+argument when submitting the slash command; it is not discarded by the parser.
+
 ## What this backend is
 
 The **AREDN** channel in Crow uses the native **MeshIP** backend in
