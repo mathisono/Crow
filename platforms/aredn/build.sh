@@ -26,6 +26,7 @@ CROW_GOARM=${CROW_GOARM:-7}
 case "$CROW_GOARCH" in
     mips) APK_ARCH=mips_24kc; IPK_ARCH=mips_24kc ;;
     arm) APK_ARCH=arm_cortex-a7_neon-vfpv4; IPK_ARCH=arm_cortex-a7_neon-vfpv4 ;;
+    amd64) APK_ARCH=x86_64; IPK_ARCH=x86_64 ;;
     *) echo "Unsupported AREDN architecture: $CROW_GOARCH" >&2; exit 1 ;;
 esac
 MKAPK=${CROW_MKAPK:-$SRC/tools/mkapk.py}
